@@ -1,4 +1,4 @@
-package org.sdia;
+package org.sdia.exo1;
 
 
 
@@ -8,11 +8,11 @@ import org.apache.spark.api.java.JavaRDD;
 import org.apache.spark.api.java.JavaSparkContext;
 import scala.Tuple2;
 
-public class VentesParVille {
+public class VentesVilleAnnee {
     public static void main(String[] args) {
 
         SparkConf conf = new SparkConf()
-                .setAppName("VentesParVille")
+                .setAppName("VentesParVilleAnnee")
                 .setMaster("local[*]");
 
         JavaSparkContext sc = new JavaSparkContext(conf);
@@ -21,18 +21,20 @@ public class VentesParVille {
         JavaRDD<String> ventes = sc.textFile("ventes.txt");
 
         // Format : date ville produit prix
-        JavaPairRDD<String, Double> ventesParVille = ventes
+        JavaPairRDD<Tuple2<String, String>, Double> ventesParVilleAnnee = ventes
                 .mapToPair(line -> {
                     String[] parts = line.split("\\s+");
+                    String annee = parts[0];
                     String ville = parts[1];
                     double prix = Double.parseDouble(parts[3]);
-                    return new Tuple2<>(ville, prix);
+
+                    return new Tuple2<>(new Tuple2<>(annee, ville), prix);
                 })
                 .reduceByKey(Double::sum);
 
         // Affichage résultat
-        ventesParVille.foreach(result ->
-                System.out.println(result._1 + " => " + result._2)
+        ventesParVilleAnnee.foreach(result ->
+                System.out.println("(" + result._1._1 + ", " + result._1._2 + ") => " + result._2)
         );
 
         sc.close();
